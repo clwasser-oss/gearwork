@@ -1,0 +1,2107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gearwork — Tactile Mechanical Puzzle</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-desk: #ede7dd;
+      --bg-surface: #f7f3ec;
+      --bg-elevated: #ffffff;
+      --border-soft: #dcd3c4;
+      --ink-primary: #23201c;
+      --ink-secondary: #686055;
+      --brass-light: #e2b857;
+      --brass-dark: #a67c24;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: var(--bg-desk);
+      color: var(--ink-primary);
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .font-display {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      letter-spacing: -0.02em;
+    }
+
+    /* Tactile Brass Primary Button */
+    .btn-brass {
+      background: linear-gradient(180deg, #e8c36b 0%, #cf9f3c 100%);
+      color: #211809;
+      border: 1px solid #f4dc9e;
+      box-shadow: 0 3px 0 #8f681b, 0 6px 16px rgba(143, 104, 27, 0.25);
+      transition: transform 0.1s ease, box-shadow 0.1s ease, filter 0.15s ease;
+    }
+    .btn-brass:hover:not(:disabled) {
+      filter: brightness(1.04);
+    }
+    .btn-brass:active:not(:disabled) {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #8f681b, 0 2px 6px rgba(143, 104, 27, 0.25);
+    }
+    .btn-brass.running {
+      background: linear-gradient(180deg, #6db584 0%, #4d9464 100%);
+      color: #ffffff;
+      border-color: #a3dbb5;
+      box-shadow: 0 3px 0 #2e6340, 0 6px 16px rgba(46, 99, 64, 0.25);
+    }
+
+    /* Clean Modern Secondary Pill Button */
+    .btn-wood {
+      background: #ffffff;
+      color: #38332c;
+      border: 1px solid #d5cbb9;
+      box-shadow: 0 2px 0 #cfc4b2, 0 2px 6px rgba(35, 32, 28, 0.06);
+      transition: transform 0.1s ease, box-shadow 0.1s ease, background 0.15s ease;
+    }
+    .btn-wood:hover {
+      background: #faf7f2;
+    }
+    .btn-wood:active {
+      transform: translateY(1px);
+      box-shadow: 0 1px 0 #cfc4b2;
+    }
+
+    /* Tray Slot Styling */
+    .tray-slot {
+      background: #f2ece1;
+      border: 2px solid #d6ccb9;
+      box-shadow: inset 0 2px 6px rgba(35, 32, 28, 0.07);
+      transition: all 0.18s ease;
+    }
+    .tray-slot.selected {
+      background: #ffffff;
+      border-color: #cf9f3c;
+      box-shadow: 0 4px 12px rgba(207, 159, 60, 0.22), 0 0 0 3px rgba(207, 159, 60, 0.28);
+      transform: translateY(-2px);
+    }
+    .tray-slot.empty {
+      opacity: 0.45;
+      border-style: dashed;
+      background: transparent;
+    }
+    .tray-slot.tutorial-pulse {
+      background: #ffffff;
+      border-color: #cf9f3c;
+      box-shadow: 0 0 0 4px rgba(207, 159, 60, 0.35);
+      animation: slotPulse 1.4s infinite ease-in-out;
+    }
+    .btn-brass.tutorial-pulse {
+      box-shadow: 0 3px 0 #8f681b, 0 0 0 5px rgba(207, 159, 60, 0.4);
+      animation: btnPulse 1.4s infinite ease-in-out;
+    }
+
+    @keyframes slotPulse {
+      0%, 100% { transform: translateY(0) scale(1); }
+      50% { transform: translateY(-3px) scale(1.04); }
+    }
+    @keyframes btnPulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.04); }
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Header Bar -->
+  <header class="w-full px-3 sm:px-6 py-2.5 bg-[#f7f3ec] border-b border-[#dcd3c4] flex flex-wrap items-center justify-between gap-2 z-10 shadow-xs">
+    <div class="flex items-center gap-2.5">
+      <!-- Brass Emblem Icon -->
+      <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-[#e8c36b] to-[#c4922c] flex items-center justify-center shadow-xs border border-[#f5dfa9]">
+        <svg class="w-5 h-5 text-[#231a0a]" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.488.488 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/>
+        </svg>
+      </div>
+      <div>
+        <h1 class="font-display text-lg sm:text-xl font-bold tracking-tight text-[#23201c] leading-none">Gearwork</h1>
+        <p class="text-[11px] text-[#756c60] hidden sm:block mt-0.5">Kinetic Logic Studio</p>
+      </div>
+    </div>
+
+    <!-- Mobile-Friendly Level Switcher & 5x3 Grid Popover -->
+    <div class="relative flex items-center gap-1 bg-[#eae3d6] p-1 rounded-xl border border-[#d6ccb9]">
+      <button id="btn-prev-level" class="w-7 h-7 rounded-lg flex items-center justify-center text-sm font-bold text-[#5c5449] hover:bg-[#dfd6c5] active:scale-95 transition cursor-pointer" title="Previous level" aria-label="Previous level">‹</button>
+      <button id="btn-level-drawer" class="px-2.5 sm:px-3 h-7 rounded-lg bg-[#ffffff] text-[#23201c] border border-[#d6ccb9] shadow-2xs text-xs font-bold flex items-center gap-1.5 hover:bg-[#faf7f2] active:scale-95 transition cursor-pointer" title="Choose a puzzle">
+        <span id="current-level-label">1 / 15</span>
+        <span class="text-[10px] text-[#756c60]">▾</span>
+      </button>
+      <button id="btn-next-level-nav" class="w-7 h-7 rounded-lg flex items-center justify-center text-sm font-bold text-[#5c5449] hover:bg-[#dfd6c5] active:scale-95 transition cursor-pointer" title="Next level" aria-label="Next level">›</button>
+
+      <!-- 5x3 Level Grid Popover -->
+      <div id="level-popover" class="hidden absolute top-full left-1/2 -translate-x-1/2 mt-2 w-64 sm:w-72 bg-[#ffffff] border border-[#d6ccb9] rounded-2xl p-3 shadow-xl z-30">
+        <div class="flex items-center justify-between mb-2 px-1">
+          <span class="font-display text-xs font-bold uppercase tracking-wider text-[#855e18]">Select Puzzle</span>
+          <span id="popover-progress" class="text-[11px] font-semibold text-[#756c60]">0 / 15 Solved</span>
+        </div>
+        <div id="level-selector" class="grid grid-cols-5 gap-1.5">
+          <!-- Populated dynamically by JS -->
+        </div>
+      </div>
+    </div>
+
+    <!-- Utility Controls -->
+    <div class="flex items-center gap-1.5 sm:gap-2">
+      <button id="btn-tutorial" class="btn-wood px-2.5 sm:px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1" title="Replay intro guide">
+        <span>?</span>
+        <span class="hidden md:inline">Guide</span>
+      </button>
+      <button id="btn-hint" class="btn-wood px-2.5 sm:px-3 py-1.5 rounded-xl text-xs sm:text-sm font-medium flex items-center gap-1.5" title="Show a gentle hint">
+        <span>💡</span>
+        <span class="hidden md:inline">Hint</span>
+      </button>
+      <button id="btn-reset" class="btn-wood px-2.5 sm:px-3 py-1.5 rounded-xl text-xs sm:text-sm font-medium flex items-center gap-1.5" title="Reset current board">
+        <span>↺</span>
+        <span class="hidden md:inline">Reset</span>
+      </button>
+      <button id="btn-sound" class="btn-wood px-2.5 sm:px-3 py-1.5 rounded-xl text-xs sm:text-sm font-medium flex items-center gap-1.5" title="Toggle workshop sound">
+        <span id="sound-icon">🔊</span>
+        <span class="hidden md:inline" id="sound-label">Sound</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Teaching / Feedback Banner -->
+  <div id="status-banner" class="w-full px-4 py-2 bg-[#fcfaf5] border-b border-[#e2d9c8] flex items-center justify-center text-center transition-colors duration-300">
+    <div class="max-w-3xl flex items-center gap-2.5 text-xs sm:text-sm">
+      <span id="status-badge" class="px-2 py-0.5 rounded-md bg-[#efe6d5] text-[#855e18] font-semibold uppercase tracking-wider text-[10px] sm:text-xs shrink-0">Level 1</span>
+      <p id="status-text" class="text-[#36312a] font-medium leading-snug">Place a gear on the open peg to connect the emerald driver to the gold goal.</p>
+    </div>
+  </div>
+
+  <!-- Main Interactive Canvas Board -->
+  <main class="relative flex-1 w-full overflow-hidden">
+    <canvas id="board-canvas"></canvas>
+
+    <!-- Non-Intrusive 3-Step Intro Tutorial Coach-Mark Card -->
+    <div id="tutorial-card" class="hidden absolute top-3 left-1/2 -translate-x-1/2 z-15 w-[92%] max-w-md bg-[#ffffff]/95 border-2 border-[#cf9f3c] rounded-2xl px-4 py-3 shadow-xl backdrop-blur-sm transition-all">
+      <div class="flex items-start justify-between gap-3">
+        <div class="flex items-start gap-2.5">
+          <span id="tutorial-step-badge" class="mt-0.5 px-2 py-0.5 rounded-lg bg-[#e8c36b] text-[#231a0a] font-bold text-xs shrink-0">1 / 3</span>
+          <div>
+            <h3 id="tutorial-title" class="font-display font-bold text-sm sm:text-base text-[#23201c] leading-tight">Bridge the Gears</h3>
+            <p id="tutorial-desc" class="text-xs sm:text-sm text-[#5c554b] mt-0.5 leading-snug">Drag the emerald gear onto the center peg to reach the gold goal.</p>
+          </div>
+        </div>
+        <button id="btn-tutorial-skip" class="px-2.5 py-1 rounded-lg bg-[#f0e9dc] hover:bg-[#e3d9c6] text-[#4f483e] text-xs font-semibold shrink-0 transition cursor-pointer">
+          Skip
+        </button>
+      </div>
+    </div>
+
+    <!-- Victory Overlay Card (Calm, Non-Intrusive Modal) -->
+    <div id="victory-overlay" class="hidden absolute inset-0 bg-[#23201c]/45 backdrop-blur-[3px] flex items-center justify-center p-4 z-20">
+      <div class="bg-[#ffffff] text-[#23201c] border border-[#dcd3c4] rounded-3xl max-w-md w-full p-6 shadow-2xl text-center transform transition-all">
+        <div class="w-14 h-14 mx-auto mb-3 rounded-2xl bg-gradient-to-br from-[#e8c36b] to-[#c4922c] flex items-center justify-center shadow-sm border border-[#f5dfa9]">
+          <span class="text-2xl">✨</span>
+        </div>
+        <h2 id="victory-title" class="font-display text-2xl font-bold text-[#23201c] mb-1">Mechanism Complete!</h2>
+        <p id="victory-lesson" class="text-sm text-[#5e564c] mb-5 leading-relaxed">
+          Two gears flip the spin twice, bringing it right back to clockwise!
+        </p>
+        <div class="flex items-center justify-center gap-3">
+          <button id="btn-replay-level" class="px-4 py-2.5 rounded-xl bg-[#f0e9dc] hover:bg-[#e5dccb] text-[#38332c] font-semibold text-sm transition cursor-pointer">
+            Play Again
+          </button>
+          <button id="btn-next-level" class="btn-brass px-6 py-2.5 rounded-xl font-bold text-sm cursor-pointer">
+            Next Puzzle →
+          </button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Bottom Workbench Tray & Wind Crank -->
+  <footer class="w-full px-3 sm:px-6 py-3 bg-[#f7f3ec] border-t border-[#dcd3c4] flex flex-col sm:flex-row items-center justify-between gap-3 z-10 shadow-[0_-4px_16px_rgba(35,32,28,0.05)]">
+    
+    <!-- Gear Parts Tray -->
+    <div class="flex items-center gap-2 sm:gap-3 w-full sm:w-auto justify-center">
+      <div class="hidden lg:flex flex-col text-right pr-1">
+        <span class="text-xs font-semibold uppercase tracking-wider text-[#855e18]">Parts Tray</span>
+        <span class="text-[11px] text-[#756c60]">Tap or drag onto pegs</span>
+      </div>
+      <div id="parts-tray" class="flex items-center gap-2 sm:gap-2.5 flex-wrap justify-center">
+        <!-- Populated dynamically by JS -->
+      </div>
+    </div>
+
+    <!-- Legend & Test Action -->
+    <div class="flex items-center gap-3 w-full sm:w-auto justify-center sm:justify-end">
+      <div class="hidden xl:flex items-center gap-3 text-xs text-[#635b50] bg-[#efe9dd] px-3 py-2 rounded-xl border border-[#dcd3c4]">
+        <span class="flex items-center gap-1"><strong class="text-[#855e18]">M + M</strong> = Meshes</span>
+        <span>•</span>
+        <span class="flex items-center gap-1"><strong class="text-[#855e18]">S + L</strong> = Meshes (2× Speed/Torque)</span>
+      </div>
+
+      <button id="btn-test" class="btn-brass px-5 sm:px-7 py-3 rounded-2xl font-display font-bold text-base sm:text-lg flex items-center gap-2.5 shrink-0 cursor-pointer">
+        <span id="test-icon" class="text-xl">⚙️</span>
+        <span id="test-label">Wind Motor</span>
+      </button>
+    </div>
+  </footer>
+
+<script>
+/**
+ * GEARWORK — Interactive Tactile Mechanical Puzzle Prototype
+ * Architecture:
+ * 1. Web Audio Synthesizer: Generates warm wooden clicks, gear tooth ticks, jam thunks, and marimba chords.
+ * 2. Exact Pitch-Radius Grid Math:
+ *    - Unit grid spacing U = 1.0
+ *    - Medium Gear (M): radius = 0.50 U (12 teeth) -> M + M = 1.00 U (meshes cleanly on orthogonal neighbors!)
+ *    - Small Gear  (S): radius = 0.333 U (8 teeth)
+ *    - Large Gear  (L): radius = 0.667 U (16 teeth) -> S + L = 1.00 U (meshes cleanly on orthogonal neighbors with 2:1 ratio!)
+ *    - Diagonal neighbors (distance = sqrt(2) ≈ 1.414 U) do NOT mesh, preventing accidental corner interference.
+ * 3. Graph-Based Rotation & Jam Solver:
+ *    - Traverses from Driver gears (CW = +1) across meshed neighbors.
+ *    - Flips direction (-1) at every mesh; detects parity jams if two branches impose opposite spins on the same gear.
+ */
+
+// ============================================================================
+// 1. SYNTHESIZED TACTILE SOUND ENGINE (Zero external audio files)
+// ============================================================================
+class TactileAudio {
+  constructor() {
+    this.ctx = null;
+    this.enabled = true;
+  }
+
+  init() {
+    if (!this.ctx) {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (AudioCtx) {
+        this.ctx = new AudioCtx();
+      }
+    }
+    if (this.ctx && this.ctx.state === 'suspended') {
+      this.ctx.resume();
+    }
+  }
+
+  playClack(pitch = 1.0) {
+    if (!this.enabled) return;
+    this.init();
+    if (!this.ctx) return;
+
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(220 * pitch, now);
+    osc.frequency.exponentialRampToValueAtTime(75 * pitch, now + 0.065);
+
+    gain.gain.setValueAtTime(0.28, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.075);
+
+    osc.connect(gain);
+    gain.connect(this.ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.08);
+  }
+
+  playBump() {
+    if (!this.enabled) return;
+    this.init();
+    if (!this.ctx) return;
+
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(140, now);
+    osc.frequency.exponentialRampToValueAtTime(65, now + 0.14);
+
+    gain.gain.setValueAtTime(0.25, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+
+    osc.connect(gain);
+    gain.connect(this.ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.16);
+  }
+
+  playTick() {
+    if (!this.enabled) return;
+    this.init();
+    if (!this.ctx) return;
+
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(680, now);
+    osc.frequency.exponentialRampToValueAtTime(240, now + 0.025);
+
+    gain.gain.setValueAtTime(0.05, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.03);
+
+    osc.connect(gain);
+    gain.connect(this.ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.035);
+  }
+
+  playJamThunk() {
+    if (!this.enabled) return;
+    this.init();
+    if (!this.ctx) return;
+
+    const now = this.ctx.currentTime;
+    [110, 117].forEach((freq) => {
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(freq, now);
+      osc.frequency.exponentialRampToValueAtTime(52, now + 0.24);
+
+      const filter = this.ctx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(360, now);
+
+      gain.gain.setValueAtTime(0.14, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+
+      osc.connect(filter);
+      filter.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.26);
+    });
+  }
+
+  playVictory() {
+    if (!this.enabled) return;
+    this.init();
+    if (!this.ctx) return;
+
+    const notes = [523.25, 659.25, 783.99, 1046.50]; // C5, E5, G5, C6
+    notes.forEach((freq, idx) => {
+      const start = this.ctx.currentTime + idx * 0.09;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, start);
+
+      gain.gain.setValueAtTime(0.001, start);
+      gain.gain.linearRampToValueAtTime(0.22, start + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, start + 0.55);
+
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start(start);
+      osc.stop(start + 0.6);
+    });
+  }
+}
+
+const sound = new TactileAudio();
+
+// ============================================================================
+// 2. GEAR SPECIFICATIONS & 15 PROGRESSIVE LEVELS
+// ============================================================================
+const GEAR_SPECS = {
+  S: {
+    id: 'S',
+    label: 'Small',
+    teeth: 8,
+    rFactor: 1 / 3,
+    color: '#3c8c74',     // Emerald working gear finish
+    rimColor: '#235949'
+  },
+  M: {
+    id: 'M',
+    label: 'Medium',
+    teeth: 12,
+    rFactor: 0.5,
+    color: '#3c8c74',     // Emerald working gear finish
+    rimColor: '#235949'
+  },
+  L: {
+    id: 'L',
+    label: 'Large',
+    teeth: 16,
+    rFactor: 2 / 3,
+    color: '#3c8c74',     // Emerald working gear finish
+    rimColor: '#235949'
+  }
+};
+
+const LEVELS = [
+  // =========================================================================
+  // CHAPTER 1: BRIDGING & DIRECTION REVERSAL (Levels 1–4)
+  // =========================================================================
+  {
+    id: 1,
+    title: 'First Bridge',
+    prompt: 'Bridge the gap so the gold gear turns clockwise.',
+    lesson: 'Two gears flip the spin twice, bringing it right back to clockwise!',
+    cols: 5,
+    rows: 4,
+    fixed: [
+      { gx: 1, gy: 2, type: 'driver', size: 'M', dir: 1 },
+      { gx: 3, gy: 2, type: 'goal', size: 'M', requiredDir: 1, requiredTorque: 0.5 }
+    ],
+    pegs: [
+      { gx: 2, gy: 2 }
+    ],
+    blockers: [],
+    tray: ['M'],
+    hint: { gx: 2, gy: 2, size: 'M' }
+  },
+  {
+    id: 2,
+    title: 'Simple Flip',
+    prompt: 'Connect the gears so the gold wheel turns counter-clockwise.',
+    lesson: 'Every time gears touch, the spin direction flips!',
+    cols: 5,
+    rows: 4,
+    fixed: [
+      { gx: 1, gy: 2, type: 'driver', size: 'M', dir: 1 },
+      { gx: 3, gy: 1, type: 'goal', size: 'M', requiredDir: -1, requiredTorque: 0.5 }
+    ],
+    pegs: [
+      { gx: 2, gy: 2 },
+      { gx: 2, gy: 1 }
+    ],
+    blockers: [],
+    tray: ['M', 'M'],
+    hint: { gx: 2, gy: 2, size: 'M' }
+  },
+  {
+    id: 3,
+    title: 'Corner Turn',
+    prompt: 'Step around the corner to turn the gold gear clockwise.',
+    lesson: 'Four connections flip the spin four times—back to clockwise!',
+    cols: 5,
+    rows: 4,
+    fixed: [
+      { gx: 1, gy: 2, type: 'driver', size: 'M', dir: 1 },
+      { gx: 3, gy: 0, type: 'goal', size: 'M', requiredDir: 1, requiredTorque: 0.5 }
+    ],
+    pegs: [
+      { gx: 1, gy: 1 },
+      { gx: 2, gy: 1 },
+      { gx: 2, gy: 0 },
+      { gx: 2, gy: 2 }
+    ],
+    blockers: [],
+    tray: ['M', 'M', 'M'],
+    hint: { gx: 1, gy: 1, size: 'M' }
+  },
+  {
+    id: 4,
+    title: 'The Detour',
+    prompt: 'Go around the post to spin the gold goal counter-clockwise.',
+    lesson: 'An odd number of connections reverses the spin direction!',
+    cols: 5,
+    rows: 5,
+    fixed: [
+      { gx: 1, gy: 2, type: 'driver', size: 'M', dir: 1 },
+      { gx: 3, gy: 1, type: 'goal', size: 'M', requiredDir: -1, requiredTorque: 0.5 }
+    ],
+    pegs: [
+      { gx: 1, gy: 1 },
+      { gx: 2, gy: 1 },
+      { gx: 1, gy: 3 },
+      { gx: 2, gy: 3 },
+      { gx: 3, gy: 3 },
+      { gx: 3, gy: 2 }
+    ],
+    blockers: [
+      { gx: 2, gy: 2 }
+    ],
+    tray: ['M', 'M', 'M', 'M'],
+    hint: { gx: 1, gy: 1, size: 'M' }
+  },
+
+  // =========================================================================
+  // CHAPTER 2: AVOIDING PARITY JAMS & CHOOSING PATHS (Levels 5–7)
+  // =========================================================================
+  {
+    id: 5,
+    title: 'Parity Lock',
+    prompt: 'Reach the gold goal without closing a triangle loop.',
+    lesson: 'Three gears in a triangle fight each other and jam—keep a clean chain!',
+    cols: 5,
+    rows: 4,
+    fixed: [
+      { gx: 1, gy: 2, type: 'driver', size: 'M', dir: 1 },
+      { gx: 3, gy: 1, type: 'goal', size: 'M', requiredDir: -1, requiredTorque: 0.5 }
+    ],
+    pegs: [
+      { gx: 1, gy: 1 },
+      { gx: 2, gy: 1 },
+      { gx: 2, gy: 2 }
+    ],
+    blockers: [],
+    tray: ['M', 'M', 'M'],
+    hint: { gx: 1, gy: 1, size: 'M' }
+  },
+  {
+    id: 6,
+    title: 'High or Low',
+    prompt: 'Pick the path that spins the gold gear clockwise.',
+    lesson: 'The top route has 4 steps (clockwise), while the bottom has 3!',
+    cols: 5,
+    rows: 5,
+    fixed: [
+      { gx: 1, gy: 2, type: 'driver', size: 'M', dir: 1 },
+      { gx: 3, gy: 2, type: 'goal', size: 'M', requiredDir: 1, requiredTorque: 0.5 }
+    ],
+    pegs: [
+      { gx: 1, gy: 1 },
+      { gx: 2, gy: 1 },
+      { gx: 3, gy: 1 },
+      { gx: 1, gy: 3 },
+      { gx: 2, gy: 3 }
+    ],
+    blockers: [
+      { gx: 2, gy: 2 }
+    ],
+    tray: ['M', 'M', 'M'],
+    hint: { gx: 1, gy: 1, size: 'M' }
+  },
+  {
+    id: 7,
+    title: 'Safe Square',
+    prompt: 'Connect to the gold wheel without locking up the center.',
+    lesson: 'A 4-gear square turns smoothly, while a 3-gear triangle jams!',
+    cols: 5,
+    rows: 4,
+    fixed: [
+      { gx: 1, gy: 2, type: 'driver', size: 'M', dir: 1 },
+      { gx: 4, gy: 1, type: 'goal', size: 'M', requiredDir: 1, requiredTorque: 0.5 }
+    ],
+    pegs: [
+      { gx: 2, gy: 2 },
+      { gx: 2, gy: 1 },
+      { gx: 3, gy: 1 },
+      { gx: 1, gy: 1 }
+    ],
+    blockers: [],
+    tray: ['M', 'M', 'M', 'M'],
+    hint: { gx: 2, gy: 2, size: 'M' }
+  },
+
+  // =========================================================================
+  // CHAPTER 3: GEAR RATIOS & 2× LIFTING FORCE (Levels 8–11)
+  // =========================================================================
+  {
+    id: 8,
+    title: 'First Lift',
+    prompt: 'Connect the Small driver directly to the Large gold wheel.',
+    lesson: 'A small gear turning a large wheel gives 2× lifting power!',
+    cols: 4,
+    rows: 3,
+    fixed: [
+      { gx: 1, gy: 1, type: 'driver', size: 'S', dir: 1 },
+      { gx: 2, gy: 1, type: 'goal', size: 'L', requiredDir: -1, requiredTorque: 1.8 }
+    ],
+    pegs: [],
+    blockers: [],
+    tray: [],
+    hint: { gx: 1, gy: 1, size: 'S' }
+  },
+  {
+    id: 9,
+    title: 'Heavy Wheel',
+    prompt: 'Mesh Small and Large gears to deliver 2× lifting force.',
+    lesson: 'Alternating Small and Large gears carries 2× power across a gap!',
+    cols: 5,
+    rows: 4,
+    fixed: [
+      { gx: 1, gy: 2, type: 'driver', size: 'S', dir: 1 },
+      { gx: 3, gy: 1, type: 'goal', size: 'L', requiredDir: -1, requiredTorque: 1.8 }
+    ],
+    pegs: [
+      { gx: 2, gy: 2 },
+      { gx: 2, gy: 1 },
+      { gx: 1, gy: 1 }
+    ],
+    blockers: [],
+    tray: ['L', 'S', 'M'],
+    hint: { gx: 2, gy: 2, size: 'L' }
+  },
+  {
+    id: 10,
+    title: 'Clockwise Hoist',
+    prompt: 'Deliver 2× force while spinning the gold wheel clockwise.',
+    lesson: 'Four alternating gears keep 2× lifting force and flip back to clockwise!',
+    cols: 6,
+    rows: 4,
+    fixed: [
+      { gx: 1, gy: 2, type: 'driver', size: 'S', dir: 1 },
+      { gx: 4, gy: 1, type: 'goal', size: 'L', requiredDir: 1, requiredTorque: 1.8 }
+    ],
+    pegs: [
+      { gx: 2, gy: 2 },
+      { gx: 3, gy: 2 },
+      { gx: 3, gy: 1 },
+      { gx: 2, gy: 1 }
+    ],
+    blockers: [],
+    tray: ['L', 'S', 'L', 'M'],
+    hint: { gx: 2, gy: 2, size: 'L' }
+  },
+  {
+    id: 11,
+    title: 'Speed Booster',
+    prompt: 'Drive the Small gold spinner fast from the Large motor.',
+    lesson: 'A large gear turning a small gear makes it spin twice as fast!',
+    cols: 5,
+    rows: 4,
+    fixed: [
+      { gx: 1, gy: 2, type: 'driver', size: 'L', dir: 1 },
+      { gx: 3, gy: 1, type: 'goal', size: 'S', requiredDir: -1, requiredTorque: 0.4 }
+    ],
+    pegs: [
+      { gx: 2, gy: 2 },
+      { gx: 2, gy: 1 },
+      { gx: 1, gy: 1 }
+    ],
+    blockers: [],
+    tray: ['S', 'L', 'M'],
+    hint: { gx: 2, gy: 2, size: 'S' }
+  },
+
+  // =========================================================================
+  // CHAPTER 4: MULTI-GOAL BRANCHING & MASTERWORK (Levels 12–15)
+  // =========================================================================
+  {
+    id: 12,
+    title: 'Twin Chimes',
+    prompt: 'Split power to spin both gold goals at the same time.',
+    lesson: 'One gear can mesh with two neighbors to split power in two directions!',
+    cols: 5,
+    rows: 4,
+    fixed: [
+      { gx: 2, gy: 2, type: 'driver', size: 'M', dir: 1 },
+      { gx: 1, gy: 1, type: 'goal', size: 'M', requiredDir: 1, requiredTorque: 0.5 },
+      { gx: 3, gy: 1, type: 'goal', size: 'M', requiredDir: 1, requiredTorque: 0.5 }
+    ],
+    pegs: [
+      { gx: 2, gy: 1 },
+      { gx: 1, gy: 2 },
+      { gx: 3, gy: 2 }
+    ],
+    blockers: [],
+    tray: ['M', 'M'],
+    hint: { gx: 2, gy: 1, size: 'M' }
+  },
+  {
+    id: 13,
+    title: 'Opposite Twins',
+    prompt: 'Spin the left gold wheel clockwise and the right one counter-clockwise.',
+    lesson: 'Different branch lengths let two goals spin in opposite directions!',
+    cols: 6,
+    rows: 4,
+    fixed: [
+      { gx: 2, gy: 2, type: 'driver', size: 'M', dir: 1 },
+      { gx: 0, gy: 2, type: 'goal', size: 'M', requiredDir: 1, requiredTorque: 0.5 },
+      { gx: 4, gy: 1, type: 'goal', size: 'M', requiredDir: -1, requiredTorque: 0.5 }
+    ],
+    pegs: [
+      { gx: 1, gy: 2 },
+      { gx: 3, gy: 2 },
+      { gx: 3, gy: 1 }
+    ],
+    blockers: [],
+    tray: ['M', 'M', 'M'],
+    hint: { gx: 1, gy: 2, size: 'M' }
+  },
+  {
+    id: 14,
+    title: 'The Music Box',
+    prompt: 'Power both gold wheels at once in the directions shown.',
+    lesson: 'One motor can drive both a heavy wheel and a fast spinner together!',
+    cols: 6,
+    rows: 4,
+    fixed: [
+      { gx: 2, gy: 2, type: 'driver', size: 'S', dir: 1 },
+      { gx: 1, gy: 0, type: 'goal', size: 'L', requiredDir: -1, requiredTorque: 1.8 },
+      { gx: 4, gy: 2, type: 'goal', size: 'S', requiredDir: 1, requiredTorque: 0.5 }
+    ],
+    pegs: [
+      { gx: 2, gy: 1 },
+      { gx: 1, gy: 1 },
+      { gx: 3, gy: 2 },
+      { gx: 3, gy: 1 }
+    ],
+    blockers: [],
+    tray: ['L', 'S', 'L', 'M'],
+    hint: { gx: 2, gy: 1, size: 'L' }
+  },
+  {
+    id: 15,
+    title: 'Grand Automaton',
+    prompt: 'Master challenge: power both gold wheels with exact spin and force.',
+    lesson: 'You mastered direction, parity loops, and gear ratios—true clockmaker!',
+    cols: 6,
+    rows: 5,
+    fixed: [
+      { gx: 2, gy: 2, type: 'driver', size: 'S', dir: 1 },
+      { gx: 1, gy: 0, type: 'goal', size: 'L', requiredDir: -1, requiredTorque: 1.8 },
+      { gx: 4, gy: 3, type: 'goal', size: 'L', requiredDir: 1, requiredTorque: 1.8 }
+    ],
+    pegs: [
+      { gx: 2, gy: 1 },
+      { gx: 1, gy: 1 },
+      { gx: 3, gy: 2 },
+      { gx: 3, gy: 3 },
+      { gx: 2, gy: 3 }
+    ],
+    blockers: [
+      { gx: 4, gy: 1 }
+    ],
+    tray: ['L', 'S', 'L', 'S', 'M'],
+    hint: { gx: 2, gy: 1, size: 'L' }
+  }
+];
+
+// ============================================================================
+// 3. GAME STATE & INITIALIZATION
+// ============================================================================
+const canvas = document.getElementById('board-canvas');
+const ctx = canvas.getContext('2d');
+
+const state = {
+  levelIdx: 0,
+  completedLevels: new Set(),
+  trayItems: [],       // [{ id, size, used }]
+  selectedTrayId: null,
+  placedGears: [],     // [{ gx, gy, size, trayId }]
+  isRunning: false,
+  simResult: null,     // Computed graph simulation
+  winHoldTimer: 0,
+  victoryShown: false,
+  hintActive: false,
+  bumpFeedback: null,  // { gx, gy, alpha }
+  drag: null,          // { trayId, size, x, y, originPeg }
+  hoverPeg: null,      // { gx, gy, valid }
+  animTime: 0,
+  tickAccumulator: 0,
+  tutorialStep: 1,     // 0 = dismissed, 1 = place gear, 2 = wind motor, 3 = reversal tip
+  tutorialSeen: false,
+  boardMetrics: {
+    unit: 90,
+    offsetX: 0,
+    offsetY: 0,
+    boardW: 450,
+    boardH: 360
+  }
+};
+
+// DOM References
+const levelSelectorEl = document.getElementById('level-selector');
+const levelPopoverEl = document.getElementById('level-popover');
+const btnLevelDrawer = document.getElementById('btn-level-drawer');
+const currentLevelLabelEl = document.getElementById('current-level-label');
+const popoverProgressEl = document.getElementById('popover-progress');
+const btnPrevLevel = document.getElementById('btn-prev-level');
+const btnNextLevelNav = document.getElementById('btn-next-level-nav');
+const partsTrayEl = document.getElementById('parts-tray');
+const statusBannerEl = document.getElementById('status-banner');
+const statusBadgeEl = document.getElementById('status-badge');
+const statusTextEl = document.getElementById('status-text');
+const btnTest = document.getElementById('btn-test');
+const testIcon = document.getElementById('test-icon');
+const testLabel = document.getElementById('test-label');
+const victoryOverlay = document.getElementById('victory-overlay');
+const victoryTitle = document.getElementById('victory-title');
+const victoryLesson = document.getElementById('victory-lesson');
+const tutorialCardEl = document.getElementById('tutorial-card');
+const tutorialStepBadgeEl = document.getElementById('tutorial-step-badge');
+const tutorialTitleEl = document.getElementById('tutorial-title');
+const tutorialDescEl = document.getElementById('tutorial-desc');
+
+function currentLevel() {
+  return LEVELS[state.levelIdx];
+}
+
+function updateTutorialUI() {
+  const show = state.levelIdx === 0 && state.tutorialStep > 0 && !state.victoryShown;
+  tutorialCardEl.classList.toggle('hidden', !show);
+
+  if (show) {
+    if (state.tutorialStep === 1) {
+      tutorialStepBadgeEl.textContent = '1 / 3';
+      tutorialTitleEl.textContent = 'Bridge the Gears';
+      tutorialDescEl.textContent = 'Drag the emerald gear onto the peg to reach the gold goal.';
+      btnTest.classList.remove('tutorial-pulse');
+    } else if (state.tutorialStep === 2) {
+      tutorialStepBadgeEl.textContent = '2 / 3';
+      tutorialTitleEl.textContent = 'Start the Motor';
+      tutorialDescEl.textContent = 'Tap Wind Motor to spin the emerald gears.';
+      btnTest.classList.add('tutorial-pulse');
+    } else if (state.tutorialStep === 3) {
+      tutorialStepBadgeEl.textContent = '3 / 3';
+      tutorialTitleEl.textContent = 'Watch the Arrows!';
+      tutorialDescEl.textContent = 'Touching gears flip spin: ↻ → ↺ → ↻.';
+      btnTest.classList.remove('tutorial-pulse');
+    }
+  } else {
+    btnTest.classList.remove('tutorial-pulse');
+  }
+}
+
+function loadLevel(idx) {
+  state.levelIdx = idx;
+  const lvl = currentLevel();
+
+  state.trayItems = lvl.tray.map((size, i) => ({
+    id: `t-${idx}-${i}`,
+    size,
+    used: false
+  }));
+  state.selectedTrayId = state.trayItems.length > 0 ? state.trayItems[0].id : null;
+  state.placedGears = [];
+  state.isRunning = false;
+  state.simResult = null;
+  state.winHoldTimer = 0;
+  state.victoryShown = false;
+  state.hintActive = false;
+  state.bumpFeedback = null;
+  state.drag = null;
+  state.hoverPeg = null;
+
+  if (idx === 0 && !state.tutorialSeen) {
+    state.tutorialStep = 1;
+  } else if (idx !== 0) {
+    state.tutorialStep = 0;
+  }
+
+  victoryOverlay.classList.add('hidden');
+  setBanner('info', `Level ${lvl.id}: ${lvl.title}`, lvl.prompt);
+  updateTestButton();
+  renderLevelSelector();
+  renderTray();
+  updateTutorialUI();
+  resizeCanvas();
+}
+
+function setBanner(tone, badgeText, message) {
+  statusBadgeEl.textContent = badgeText;
+  statusTextEl.textContent = message;
+
+  if (tone === 'error') {
+    statusBannerEl.style.backgroundColor = '#fdf1ef';
+    statusBannerEl.style.borderColor = '#e8bdb6';
+    statusBadgeEl.style.backgroundColor = '#f7d9d4';
+    statusBadgeEl.style.color = '#9e2a1c';
+    statusTextEl.style.color = '#6e1d13';
+  } else if (tone === 'success') {
+    statusBannerEl.style.backgroundColor = '#eff8f2';
+    statusBannerEl.style.borderColor = '#b8dec4';
+    statusBadgeEl.style.backgroundColor = '#d4eedc';
+    statusBadgeEl.style.color = '#1e5e38';
+    statusTextEl.style.color = '#164529';
+  } else {
+    statusBannerEl.style.backgroundColor = '#fcfaf5';
+    statusBannerEl.style.borderColor = '#e2d9c8';
+    statusBadgeEl.style.backgroundColor = '#efe6d5';
+    statusBadgeEl.style.color = '#855e18';
+    statusTextEl.style.color = '#36312a';
+  }
+}
+
+// ============================================================================
+// 4. UI RENDERING (Level Pills & SVG Gear Parts Tray)
+// ============================================================================
+function renderLevelSelector() {
+  const total = LEVELS.length;
+  currentLevelLabelEl.textContent = `${state.levelIdx + 1} / ${total}`;
+  popoverProgressEl.textContent = `${state.completedLevels.size} / ${total} Solved`;
+
+  btnPrevLevel.disabled = state.levelIdx === 0;
+  btnPrevLevel.style.opacity = state.levelIdx === 0 ? '0.35' : '1';
+  btnNextLevelNav.disabled = state.levelIdx === total - 1;
+  btnNextLevelNav.style.opacity = state.levelIdx === total - 1 ? '0.35' : '1';
+
+  levelSelectorEl.innerHTML = '';
+  LEVELS.forEach((lvl, idx) => {
+    const btn = document.createElement('button');
+    const isActive = idx === state.levelIdx;
+    const isDone = state.completedLevels.has(idx);
+
+    btn.className = `h-10 rounded-xl text-xs font-bold flex items-center justify-center transition cursor-pointer ${
+      isActive
+        ? 'bg-[#e8c36b] text-[#211809] ring-2 ring-[#b88622] shadow-xs'
+        : isDone
+        ? 'bg-[#d8eee0] text-[#1f5e39] hover:bg-[#c8e6d3]'
+        : 'bg-[#f4efe6] text-[#4f483e] hover:bg-[#e7dfd0]'
+    }`;
+    btn.textContent = isDone && !isActive ? `✓${lvl.id}` : `${lvl.id}`;
+    btn.title = `${lvl.id}. ${lvl.title}`;
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      sound.playClack(1.15);
+      levelPopoverEl.classList.add('hidden');
+      loadLevel(idx);
+    });
+    levelSelectorEl.appendChild(btn);
+  });
+}
+
+function createGearSvg(sizeKey) {
+  const spec = GEAR_SPECS[sizeKey];
+  const teeth = spec.teeth;
+  const rOuter = sizeKey === 'S' ? 14 : sizeKey === 'M' ? 18 : 22;
+  const rInner = rOuter - 4;
+  let points = [];
+  const steps = teeth * 4;
+  for (let i = 0; i < steps; i++) {
+    const a = (i / steps) * Math.PI * 2;
+    const mod = i % 4;
+    const r = (mod === 1 || mod === 2) ? rOuter : rInner;
+    points.push(`${(24 + Math.cos(a) * r).toFixed(1)},${(24 + Math.sin(a) * r).toFixed(1)}`);
+  }
+  return `
+    <svg width="42" height="42" viewBox="0 0 48 48" class="pointer-events-none">
+      <polygon points="${points.join(' ')}" fill="${spec.color}" stroke="${spec.rimColor}" stroke-width="1.5" stroke-linejoin="round" />
+      <circle cx="24" cy="24" r="${rInner * 0.55}" fill="${spec.rimColor}" opacity="0.35" />
+      <circle cx="24" cy="24" r="4.5" fill="#d9b15f" stroke="#7a5718" stroke-width="1.2" />
+    </svg>
+  `;
+}
+
+function renderTray() {
+  partsTrayEl.innerHTML = '';
+  if (state.trayItems.length === 0) {
+    const emptyNote = document.createElement('div');
+    emptyNote.className = 'px-3 py-2 rounded-xl bg-[#efe9dd] border border-[#dcd3c4] text-xs font-medium text-[#686055]';
+    emptyNote.textContent = 'No extra gears needed — wind the motor!';
+    partsTrayEl.appendChild(emptyNote);
+    return;
+  }
+
+  state.trayItems.forEach((item, idx) => {
+    const spec = GEAR_SPECS[item.size];
+    const isSelected = !item.used && state.selectedTrayId === item.id;
+    const isTutorialTarget = state.levelIdx === 0 && state.tutorialStep === 1 && !item.used && idx === 0;
+    const slot = document.createElement('div');
+    slot.className = `tray-slot rounded-2xl px-3 py-1.5 flex flex-col items-center justify-center min-w-[76px] sm:min-w-[84px] cursor-pointer ${
+      item.used ? 'empty pointer-events-none' : isSelected ? 'selected' : ''
+    } ${isTutorialTarget ? 'tutorial-pulse' : ''}`;
+
+    slot.innerHTML = `
+      ${createGearSvg(item.size)}
+      <span class="text-[11px] font-semibold text-[#3d372e] leading-tight mt-0.5">${spec.label}</span>
+    `;
+
+    if (!item.used) {
+      slot.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        sound.playClack(1.15);
+        if (state.isRunning) stopSimulation();
+        state.selectedTrayId = item.id;
+        renderTray();
+
+        const rect = canvas.getBoundingClientRect();
+        state.drag = {
+          trayId: item.id,
+          size: item.size,
+          x: e.clientX - rect.left,
+          y: e.clientY - rect.top,
+          originPeg: null
+        };
+      });
+    }
+
+    partsTrayEl.appendChild(slot);
+  });
+}
+
+function updateTestButton() {
+  if (state.isRunning) {
+    btnTest.classList.add('running');
+    testIcon.textContent = '⏹';
+    testLabel.textContent = 'Stop';
+  } else {
+    btnTest.classList.remove('running');
+    testIcon.textContent = '⚙️';
+    testLabel.textContent = 'Wind Motor';
+  }
+}
+
+// ============================================================================
+// 5. GEOMETRY, COLLISION & GRAPH KINEMATICS SOLVER
+// ============================================================================
+function getAllActiveGears() {
+  const lvl = currentLevel();
+  const list = [];
+
+  lvl.fixed.forEach((fg, idx) => {
+    list.push({
+      id: `fixed-${idx}`,
+      gx: fg.gx,
+      gy: fg.gy,
+      size: fg.size,
+      type: fg.type,
+      dir: fg.dir || 0,
+      requiredDir: fg.requiredDir || 0,
+      requiredTorque: fg.requiredTorque || 0
+    });
+  });
+
+  state.placedGears.forEach((pg) => {
+    list.push({
+      id: `placed-${pg.gx}-${pg.gy}`,
+      gx: pg.gx,
+      gy: pg.gy,
+      size: pg.size,
+      type: 'placed',
+      trayId: pg.trayId
+    });
+  });
+
+  return list;
+}
+
+/**
+ * Checks whether placing `size` at `(gx, gy)` physically overlaps any existing gear or blocker.
+ */
+function canPlaceGearAt(gx, gy, size, ignoreTrayId = null) {
+  const lvl = currentLevel();
+  const rNew = GEAR_SPECS[size].rFactor;
+
+  for (const b of lvl.blockers) {
+    const dist = Math.hypot(b.gx - gx, b.gy - gy);
+    if (dist < rNew + 0.32) return false;
+  }
+
+  const gears = getAllActiveGears();
+  for (const g of gears) {
+    if (ignoreTrayId && g.trayId === ignoreTrayId) continue;
+    if (g.gx === gx && g.gy === gy) return false;
+    const dist = Math.hypot(g.gx - gx, g.gy - gy);
+    const rSum = rNew + GEAR_SPECS[g.size].rFactor;
+    if (dist < rSum - 0.04) {
+      return false;
+    }
+  }
+
+  return true;
+}
+
+/**
+ * Computes rotational velocities, directions, torque ratios, and parity jams.
+ */
+function solveGearTrain() {
+  const gears = getAllActiveGears();
+  const n = gears.length;
+  const nodeState = new Map();
+  const edges = [];
+  let jamEdge = null;
+
+  for (let i = 0; i < n; i++) {
+    for (let j = i + 1; j < n; j++) {
+      const a = gears[i];
+      const b = gears[j];
+      const dist = Math.hypot(a.gx - b.gx, a.gy - b.gy);
+      const rSum = GEAR_SPECS[a.size].rFactor + GEAR_SPECS[b.size].rFactor;
+      if (Math.abs(dist - rSum) < 0.04) {
+        edges.push([a, b]);
+      }
+    }
+  }
+
+  const queue = [];
+  gears.forEach((g) => {
+    if (g.type === 'driver') {
+      const st = {
+        dir: g.dir,
+        speed: 1.0,
+        torque: 1.0,
+        powered: true
+      };
+      nodeState.set(g.id, st);
+      queue.push(g);
+    }
+  });
+
+  while (queue.length > 0 && !jamEdge) {
+    const curr = queue.shift();
+    const currSt = nodeState.get(curr.id);
+    const currTeeth = GEAR_SPECS[curr.size].teeth;
+
+    for (const [a, b] of edges) {
+      const neighbor = a.id === curr.id ? b : b.id === curr.id ? a : null;
+      if (!neighbor) continue;
+
+      const nextDir = -currSt.dir;
+      const neighborTeeth = GEAR_SPECS[neighbor.size].teeth;
+      const ratio = currTeeth / neighborTeeth;
+      const nextSpeed = currSt.speed * ratio;
+      const nextTorque = currSt.torque * (neighborTeeth / currTeeth);
+
+      if (!nodeState.has(neighbor.id)) {
+        nodeState.set(neighbor.id, {
+          dir: nextDir,
+          speed: nextSpeed,
+          torque: nextTorque,
+          powered: true
+        });
+        queue.push(neighbor);
+      } else {
+        const existing = nodeState.get(neighbor.id);
+        if (existing.dir !== nextDir) {
+          jamEdge = { a: curr, b: neighbor };
+          break;
+        }
+      }
+    }
+  }
+
+  const goals = gears.filter((g) => g.type === 'goal');
+  let allGoalsMet = !jamEdge && goals.length > 0;
+  let failureReason = null;
+
+  if (jamEdge) {
+    allGoalsMet = false;
+    failureReason = 'Mechanical Jam! Two connected gears are trying to spin in opposite directions.';
+  } else {
+    for (const goal of goals) {
+      const st = nodeState.get(goal.id);
+      if (!st || !st.powered) {
+        allGoalsMet = false;
+        failureReason = 'Power has not reached the gold goal wheel yet.';
+        break;
+      }
+      if (st.dir !== goal.requiredDir) {
+        allGoalsMet = false;
+        const want = goal.requiredDir === 1 ? 'clockwise (↻)' : 'counter-clockwise (↺)';
+        failureReason = `Almost! The gold goal needs to turn ${want}. Try adding or removing one gear to flip it.`;
+        break;
+      }
+      if (st.torque + 0.05 < goal.requiredTorque) {
+        allGoalsMet = false;
+        failureReason = 'Not enough lifting force! Drive the large wheel with a Small gear for 2× power.';
+        break;
+      }
+    }
+  }
+
+  return {
+    nodeState,
+    jamEdge,
+    allGoalsMet,
+    failureReason
+  };
+}
+
+function startSimulation() {
+  sound.init();
+  state.isRunning = true;
+  state.winHoldTimer = 0;
+  state.simResult = solveGearTrain();
+  updateTestButton();
+
+  if (state.levelIdx === 0 && state.tutorialStep === 2) {
+    state.tutorialStep = 3;
+    updateTutorialUI();
+  }
+
+  if (state.simResult.jamEdge) {
+    sound.playJamThunk();
+    setBanner('error', 'Jammed', state.simResult.failureReason);
+  } else if (state.simResult.allGoalsMet) {
+    setBanner('success', 'Running', 'Everything meshes! Holding steady to complete the puzzle...');
+  } else {
+    sound.playClack(0.95);
+    setBanner('info', 'Testing', state.simResult.failureReason);
+  }
+}
+
+function stopSimulation() {
+  state.isRunning = false;
+  state.simResult = null;
+  state.winHoldTimer = 0;
+  updateTestButton();
+  const lvl = currentLevel();
+  setBanner('info', `Level ${lvl.id}: ${lvl.title}`, lvl.prompt);
+}
+
+function toggleSimulation() {
+  if (state.isRunning) {
+    sound.playClack(0.85);
+    stopSimulation();
+  } else {
+    startSimulation();
+  }
+}
+
+// ============================================================================
+// 6. CANVAS LAYOUT & PROCEDURAL TACTILE RENDERER
+// ============================================================================
+function getLevelContentBounds(lvl) {
+  let minGx = Infinity;
+  let maxGx = -Infinity;
+  let minGy = Infinity;
+  let maxGy = -Infinity;
+
+  const includeNode = (gx, gy, rFactor) => {
+    minGx = Math.min(minGx, gx - rFactor);
+    maxGx = Math.max(maxGx, gx + rFactor);
+    minGy = Math.min(minGy, gy - rFactor);
+    maxGy = Math.max(maxGy, gy + rFactor);
+  };
+
+  lvl.fixed.forEach((f) => includeNode(f.gx, f.gy, GEAR_SPECS[f.size].rFactor + 0.14));
+  lvl.pegs.forEach((p) => includeNode(p.gx, p.gy, 0.56));
+  lvl.blockers.forEach((b) => includeNode(b.gx, b.gy, 0.36));
+
+  if (!isFinite(minGx)) {
+    return { minGx: 0, maxGx: lvl.cols - 1, minGy: 0, maxGy: lvl.rows - 1 };
+  }
+  return { minGx, maxGx, minGy, maxGy };
+}
+
+function resizeCanvas() {
+  const rect = canvas.parentElement.getBoundingClientRect();
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = rect.width * dpr;
+  canvas.height = rect.height * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+  const lvl = currentLevel();
+  const bounds = getLevelContentBounds(lvl);
+  const contentCols = Math.max(2.2, bounds.maxGx - bounds.minGx);
+  const contentRows = Math.max(1.8, bounds.maxGy - bounds.minGy);
+
+  const padX = Math.max(24, rect.width * 0.08);
+  const padTop = state.levelIdx === 0 && state.tutorialStep > 0 ? 78 : Math.max(22, rect.height * 0.07);
+  const padBottom = Math.max(22, rect.height * 0.07);
+
+  const availW = Math.max(180, rect.width - padX * 2);
+  const availH = Math.max(160, rect.height - padTop - padBottom);
+
+  const unit = Math.min(availW / contentCols, availH / contentRows, 118);
+  const innerW = contentCols * unit;
+  const innerH = contentRows * unit;
+  const framePad = Math.max(24, unit * 0.36);
+
+  const boardW = innerW + framePad * 2;
+  const boardH = innerH + framePad * 2;
+
+  const centerScreenX = rect.width / 2;
+  const centerScreenY = padTop + availH / 2;
+  const centerGridX = (bounds.minGx + bounds.maxGx) / 2;
+  const centerGridY = (bounds.minGy + bounds.maxGy) / 2;
+
+  const originX = centerScreenX - centerGridX * unit;
+  const originY = centerScreenY - centerGridY * unit;
+
+  state.boardMetrics = {
+    unit,
+    originX,
+    originY,
+    boardX: centerScreenX - boardW / 2,
+    boardY: centerScreenY - boardH / 2,
+    boardW,
+    boardH
+  };
+}
+
+function gridToScreen(gx, gy) {
+  const { unit, originX, originY } = state.boardMetrics;
+  return {
+    x: originX + gx * unit,
+    y: originY + gy * unit
+  };
+}
+
+function screenToNearestPeg(sx, sy) {
+  const lvl = currentLevel();
+  const { unit } = state.boardMetrics;
+  let best = null;
+  let bestDist = unit * 0.56;
+
+  for (const peg of lvl.pegs) {
+    const pos = gridToScreen(peg.gx, peg.gy);
+    const d = Math.hypot(sx - pos.x, sy - pos.y);
+    if (d < bestDist) {
+      bestDist = d;
+      best = peg;
+    }
+  }
+  return best;
+}
+
+function drawRoundedRect(x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.lineTo(x + w - r, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+  ctx.lineTo(x + w, y + h - r);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  ctx.lineTo(x + r, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+  ctx.lineTo(x, y + r);
+  ctx.quadraticCurveTo(x, y, x + r, y);
+  ctx.closePath();
+}
+
+function drawBoardBackground(w, h) {
+  const { boardX, boardY, boardW, boardH, unit } = state.boardMetrics;
+
+  // Soft Warm Alabaster Tabletop Backdrop
+  ctx.fillStyle = '#ede7dd';
+  ctx.fillRect(0, 0, w, h);
+
+  // Subtle architectural dot-grid on desk
+  ctx.fillStyle = 'rgba(130, 118, 102, 0.22)';
+  const step = 28;
+  for (let gx = step; gx < w; gx += step) {
+    for (let gy = step; gy < h; gy += step) {
+      ctx.beginPath();
+      ctx.arc(gx, gy, 1.1, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  // Board Drop Shadow
+  ctx.save();
+  ctx.shadowColor = 'rgba(35, 32, 28, 0.14)';
+  ctx.shadowBlur = 28;
+  ctx.shadowOffsetY = 10;
+  drawRoundedRect(boardX, boardY, boardW, boardH, 26);
+  ctx.fillStyle = '#faf7f2';
+  ctx.fill();
+  ctx.restore();
+
+  // Tactile Birch/Alabaster Board Surface
+  drawRoundedRect(boardX, boardY, boardW, boardH, 26);
+  const woodGrad = ctx.createLinearGradient(boardX, boardY, boardX, boardY + boardH);
+  woodGrad.addColorStop(0, '#fcfaf6');
+  woodGrad.addColorStop(1, '#f3ede2');
+  ctx.fillStyle = woodGrad;
+  ctx.fill();
+
+  // Crisp Bevel Border
+  ctx.strokeStyle = '#d6ccb9';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  // Subtle Grid Mesh Guide Lines between adjacent nodes
+  const lvl = currentLevel();
+  const nodes = [
+    ...lvl.fixed.map((f) => ({ gx: f.gx, gy: f.gy })),
+    ...lvl.pegs.map((p) => ({ gx: p.gx, gy: p.gy }))
+  ];
+
+  ctx.save();
+  ctx.strokeStyle = 'rgba(145, 132, 113, 0.25)';
+  ctx.lineWidth = 2;
+  ctx.setLineDash([4, 5]);
+  for (let i = 0; i < nodes.length; i++) {
+    for (let j = i + 1; j < nodes.length; j++) {
+      const d = Math.hypot(nodes[i].gx - nodes[j].gx, nodes[i].gy - nodes[j].gy);
+      if (Math.abs(d - 1.0) < 0.05) {
+        const p1 = gridToScreen(nodes[i].gx, nodes[i].gy);
+        const p2 = gridToScreen(nodes[j].gx, nodes[j].gy);
+        ctx.beginPath();
+        ctx.moveTo(p1.x, p1.y);
+        ctx.lineTo(p2.x, p2.y);
+        ctx.stroke();
+      }
+    }
+  }
+  ctx.restore();
+
+  // Draw Open Pegs
+  for (const peg of lvl.pegs) {
+    const pos = gridToScreen(peg.gx, peg.gy);
+    const isHint = state.hintActive && lvl.hint && lvl.hint.gx === peg.gx && lvl.hint.gy === peg.gy;
+    const isTutorialPeg = state.levelIdx === 0 && state.tutorialStep === 1 && peg.gx === 2 && peg.gy === 2;
+
+    if (isHint || isTutorialPeg) {
+      const pulse = 0.5 + 0.5 * Math.sin(state.animTime * 5);
+      ctx.beginPath();
+      ctx.arc(pos.x, pos.y, unit * (0.42 + pulse * 0.07), 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(207, 159, 60, ${0.14 + pulse * 0.14})`;
+      ctx.fill();
+      ctx.strokeStyle = '#cf9f3c';
+      ctx.lineWidth = 2.5;
+      ctx.setLineDash([5, 4]);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    // Recessed Peg Socket
+    ctx.beginPath();
+    ctx.arc(pos.x, pos.y, unit * 0.15, 0, Math.PI * 2);
+    ctx.fillStyle = '#e3dacb';
+    ctx.fill();
+    ctx.strokeStyle = '#c4b8a3';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    // Brass Axle Pin
+    const pinGrad = ctx.createRadialGradient(pos.x - 2, pos.y - 2, 1, pos.x, pos.y, unit * 0.08);
+    pinGrad.addColorStop(0, '#f3d382');
+    pinGrad.addColorStop(1, '#a67b24');
+    ctx.beginPath();
+    ctx.arc(pos.x, pos.y, unit * 0.08, 0, Math.PI * 2);
+    ctx.fillStyle = pinGrad;
+    ctx.fill();
+  }
+
+  // Draw Fixed Blocker Posts
+  for (const b of lvl.blockers) {
+    const pos = gridToScreen(b.gx, b.gy);
+    ctx.save();
+    ctx.shadowColor = 'rgba(35, 32, 28, 0.22)';
+    ctx.shadowBlur = 8;
+    ctx.shadowOffsetY = 3;
+
+    ctx.beginPath();
+    ctx.arc(pos.x, pos.y, unit * 0.24, 0, Math.PI * 2);
+    ctx.fillStyle = '#4a453e';
+    ctx.fill();
+    ctx.strokeStyle = '#736c61';
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+    ctx.restore();
+
+    ctx.beginPath();
+    ctx.arc(pos.x, pos.y, unit * 0.08, 0, Math.PI * 2);
+    ctx.fillStyle = '#8f8779';
+    ctx.fill();
+  }
+}
+
+/**
+ * Draws an animated, tactile gear with involute-style teeth, spokes, brass hub, and directional arrows.
+ */
+function drawGear({ x, y, size, angle, type, dir, requiredDir, requiredTorque, isJammed, isSatisfied, alpha = 1.0 }) {
+  const spec = GEAR_SPECS[size];
+  const { unit } = state.boardMetrics;
+  const pitchR = spec.rFactor * unit;
+  const toothDepth = Math.min(9.5, unit * 0.095);
+  const outerR = pitchR + toothDepth * 0.55;
+  const rootR = pitchR - toothDepth * 0.55;
+  const teeth = spec.teeth;
+
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.translate(x, y);
+
+  // Subtle ambient halo when Goal is satisfied or jammed
+  if (isJammed) {
+    ctx.beginPath();
+    ctx.arc(0, 0, outerR + 8, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(217, 78, 65, 0.24)';
+    ctx.fill();
+  } else if (isSatisfied) {
+    ctx.beginPath();
+    ctx.arc(0, 0, outerR + 8, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(226, 184, 87, 0.32)';
+    ctx.fill();
+  }
+
+  // Rotate gear body
+  ctx.save();
+  ctx.rotate(angle);
+
+  // Drop shadow
+  ctx.shadowColor = 'rgba(35, 32, 28, 0.2)';
+  ctx.shadowBlur = 10;
+  ctx.shadowOffsetY = 4;
+
+  // Gear Tooth Polygon
+  ctx.beginPath();
+  const step = (Math.PI * 2) / teeth;
+  for (let i = 0; i < teeth; i++) {
+    const a0 = i * step;
+    const a1 = a0 + step * 0.18;
+    const a2 = a0 + step * 0.32;
+    const a3 = a0 + step * 0.68;
+    const a4 = a0 + step * 0.82;
+
+    const p0x = Math.cos(a0) * rootR;
+    const p0y = Math.sin(a0) * rootR;
+    if (i === 0) ctx.moveTo(p0x, p0y);
+    else ctx.lineTo(p0x, p0y);
+
+    ctx.lineTo(Math.cos(a1) * rootR, Math.sin(a1) * rootR);
+    ctx.lineTo(Math.cos(a2) * outerR, Math.sin(a2) * outerR);
+    ctx.lineTo(Math.cos(a3) * outerR, Math.sin(a3) * outerR);
+    ctx.lineTo(Math.cos(a4) * rootR, Math.sin(a4) * rootR);
+  }
+  ctx.closePath();
+
+  // Fill color by gear role (Driver & Working = Emerald; Goal = Gold)
+  if (type === 'goal') {
+    const goalGrad = ctx.createRadialGradient(-outerR * 0.25, -outerR * 0.25, 4, 0, 0, outerR);
+    goalGrad.addColorStop(0, '#f4d482');
+    goalGrad.addColorStop(0.65, '#cfa03c');
+    goalGrad.addColorStop(1, '#9c711c');
+    ctx.fillStyle = goalGrad;
+  } else {
+    ctx.fillStyle = spec.color;
+  }
+  ctx.fill();
+
+  ctx.shadowColor = 'transparent';
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = type === 'goal' ? '#7d5912' : spec.rimColor;
+  ctx.stroke();
+
+  // Recessed Web & Spokes
+  const innerWebR = rootR * 0.72;
+  ctx.beginPath();
+  ctx.arc(0, 0, innerWebR, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.14)';
+  ctx.fill();
+
+  // 4 Structural Spokes
+  ctx.strokeStyle = type === 'goal' ? '#e5be65' : spec.color;
+  ctx.lineWidth = Math.max(4, pitchR * 0.16);
+  for (let s = 0; s < 4; s++) {
+    const sa = (s * Math.PI) / 2;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(Math.cos(sa) * innerWebR, Math.sin(sa) * innerWebR);
+    ctx.stroke();
+  }
+
+  // Rotation indicator dot on rim so spin speed is effortlessly readable
+  ctx.beginPath();
+  ctx.arc(innerWebR * 0.78, 0, Math.max(2.5, unit * 0.032), 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+  ctx.fill();
+
+  // Center Hub & Axle
+  ctx.beginPath();
+  ctx.arc(0, 0, Math.max(7, pitchR * 0.26), 0, Math.PI * 2);
+  ctx.fillStyle = '#c99b3b';
+  ctx.fill();
+  ctx.lineWidth = 1.5;
+  ctx.strokeStyle = '#6b4d12';
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(0, 0, Math.max(3, pitchR * 0.11), 0, Math.PI * 2);
+  ctx.fillStyle = '#2e2923';
+  ctx.fill();
+
+  ctx.restore(); // End gear rotation
+
+  // Non-rotating Target Ring & Bold Curved Direction Arrows
+  if (type === 'goal') {
+    const pulse = 0.5 + 0.5 * Math.sin(state.animTime * 4);
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(0, 0, rootR * 0.88, 0, Math.PI * 2);
+    ctx.strokeStyle = isSatisfied
+      ? 'rgba(255, 255, 255, 0.92)'
+      : `rgba(255, 250, 235, ${0.55 + pulse * 0.35})`;
+    ctx.lineWidth = 2.5;
+    ctx.setLineDash([5, 4]);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  const arrowDir = type === 'driver' ? dir : type === 'goal' ? requiredDir : 0;
+  if (arrowDir !== 0) {
+    drawCurvedDirectionArrow(0, 0, Math.max(16, pitchR * 0.64), arrowDir);
+  }
+
+  // Clean high-torque badge where required
+  if (type === 'goal' && requiredTorque > 1.2) {
+    ctx.save();
+    const badgeY = outerR + 13;
+    drawRoundedRect(-26, badgeY - 8, 52, 16, 8);
+    ctx.fillStyle = '#ffffff';
+    ctx.fill();
+    ctx.strokeStyle = '#cf9f3c';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    ctx.font = '700 9.5px Inter, sans-serif';
+    ctx.fillStyle = '#7d5912';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('2× FORCE', 0, badgeY + 0.5);
+    ctx.restore();
+  }
+
+  ctx.restore();
+}
+
+function drawCurvedDirectionArrow(cx, cy, radius, dir) {
+  ctx.save();
+  const startAngle = dir === 1 ? -Math.PI * 0.82 : -Math.PI * 0.18;
+  const endAngle = dir === 1 ? Math.PI * 0.32 : -Math.PI * 1.32;
+  const anticlockwise = dir === -1;
+
+  // Outer light halo for high contrast on mobile screens
+  ctx.beginPath();
+  ctx.arc(cx, cy, radius, startAngle, endAngle, anticlockwise);
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.92)';
+  ctx.lineWidth = 6.5;
+  ctx.lineCap = 'round';
+  ctx.stroke();
+
+  // Inner dark arrow arc
+  ctx.beginPath();
+  ctx.arc(cx, cy, radius, startAngle, endAngle, anticlockwise);
+  ctx.strokeStyle = '#1c1813';
+  ctx.lineWidth = 3.5;
+  ctx.lineCap = 'round';
+  ctx.stroke();
+
+  // Bold Arrowhead
+  const tipX = cx + Math.cos(endAngle) * radius;
+  const tipY = cy + Math.sin(endAngle) * radius;
+  const tangent = endAngle + (dir === 1 ? Math.PI / 2 : -Math.PI / 2);
+  const headLen = 9;
+
+  ctx.beginPath();
+  ctx.moveTo(tipX, tipY);
+  ctx.lineTo(tipX - Math.cos(tangent - 0.55) * headLen, tipY - Math.sin(tangent - 0.55) * headLen);
+  ctx.lineTo(tipX - Math.cos(tangent + 0.55) * headLen, tipY - Math.sin(tangent + 0.55) * headLen);
+  ctx.closePath();
+  ctx.fillStyle = '#1c1813';
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.92)';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawTutorialPointer() {
+  if (state.levelIdx !== 0 || state.tutorialStep !== 1 || state.drag) return;
+  const targetPeg = gridToScreen(2, 2);
+  const { unit } = state.boardMetrics;
+  const t = (state.animTime * 0.85) % 1;
+  const ease = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+
+  const startX = targetPeg.x;
+  const startY = targetPeg.y + unit * 1.15;
+  const curY = startY + (targetPeg.y - startY) * ease;
+
+  ctx.save();
+  ctx.strokeStyle = 'rgba(207, 159, 60, 0.75)';
+  ctx.lineWidth = 3;
+  ctx.setLineDash([5, 5]);
+  ctx.beginPath();
+  ctx.moveTo(startX, startY);
+  ctx.lineTo(targetPeg.x, targetPeg.y + 8);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  ctx.beginPath();
+  ctx.arc(startX, curY, 13, 0, Math.PI * 2);
+  ctx.fillStyle = '#ffffff';
+  ctx.shadowColor = 'rgba(35, 32, 28, 0.25)';
+  ctx.shadowBlur = 8;
+  ctx.fill();
+  ctx.strokeStyle = '#cf9f3c';
+  ctx.lineWidth = 2.5;
+  ctx.stroke();
+  ctx.restore();
+}
+
+function updateAndRender(dt) {
+  state.animTime += dt;
+
+  // Update simulation kinematics
+  if (state.isRunning && state.simResult) {
+    if (!state.simResult.jamEdge) {
+      if (!state.victoryShown) {
+        state.tickAccumulator += dt;
+        if (state.tickAccumulator >= 0.16) {
+          state.tickAccumulator = 0;
+          sound.playTick();
+        }
+      }
+
+      if (state.simResult.allGoalsMet && !state.victoryShown) {
+        state.winHoldTimer += dt;
+        if (state.winHoldTimer >= 1.45) {
+          state.victoryShown = true;
+          state.completedLevels.add(state.levelIdx);
+          if (state.levelIdx === 0) {
+            state.tutorialStep = 0;
+            state.tutorialSeen = true;
+          }
+          updateTutorialUI();
+          renderLevelSelector();
+          sound.playVictory();
+          const lvl = currentLevel();
+          victoryTitle.textContent = `${lvl.title} Solved!`;
+          victoryLesson.textContent = lvl.lesson;
+          const nextBtn = document.getElementById('btn-next-level');
+          nextBtn.textContent = state.levelIdx < LEVELS.length - 1 ? 'Next Puzzle →' : 'Play Again ↺';
+          victoryOverlay.classList.remove('hidden');
+        }
+      }
+    }
+  }
+
+  // Clear & Draw Board
+  const rect = canvas.parentElement.getBoundingClientRect();
+  ctx.clearRect(0, 0, rect.width, rect.height);
+  drawBoardBackground(rect.width, rect.height);
+
+  // Draw all fixed & placed gears
+  const gears = getAllActiveGears();
+  const baseAngularSpeed = 1.65; // radians / sec
+
+  for (const g of gears) {
+    if (state.drag && state.drag.trayId && g.trayId === state.drag.trayId) continue;
+
+    const pos = gridToScreen(g.gx, g.gy);
+    let angle = ((g.gx + g.gy) % 2) * (Math.PI / GEAR_SPECS[g.size].teeth);
+    let isJammed = false;
+    let isSatisfied = false;
+
+    if (state.isRunning && state.simResult) {
+      const st = state.simResult.nodeState.get(g.id);
+      if (state.simResult.jamEdge) {
+        const je = state.simResult.jamEdge;
+        if (je.a.id === g.id || je.b.id === g.id) {
+          isJammed = true;
+          angle += Math.sin(state.animTime * 48) * 0.06;
+        }
+      } else if (st && st.powered) {
+        angle += state.animTime * baseAngularSpeed * st.speed * st.dir;
+        if (g.type === 'goal' && st.dir === g.requiredDir && st.torque + 0.05 >= g.requiredTorque) {
+          isSatisfied = true;
+        }
+      }
+    }
+
+    drawGear({
+      x: pos.x,
+      y: pos.y,
+      size: g.size,
+      angle,
+      type: g.type,
+      dir: g.dir,
+      requiredDir: g.requiredDir,
+      requiredTorque: g.requiredTorque,
+      isJammed,
+      isSatisfied
+    });
+  }
+
+  // Draw Hover Ghost Preview while dragging
+  if (state.drag && state.hoverPeg) {
+    const pos = gridToScreen(state.hoverPeg.gx, state.hoverPeg.gy);
+    drawGear({
+      x: pos.x,
+      y: pos.y,
+      size: state.drag.size,
+      angle: 0,
+      type: 'placed',
+      dir: 0,
+      requiredDir: 0,
+      requiredTorque: 0,
+      isJammed: !state.hoverPeg.valid,
+      isSatisfied: false,
+      alpha: 0.45
+    });
+  }
+
+  // Draw Actively Dragged Gear under pointer
+  if (state.drag) {
+    drawGear({
+      x: state.drag.x,
+      y: state.drag.y,
+      size: state.drag.size,
+      angle: state.animTime * 0.5,
+      type: 'placed',
+      dir: 0,
+      requiredDir: 0,
+      requiredTorque: 0,
+      isJammed: false,
+      isSatisfied: false,
+      alpha: 0.94
+    });
+  }
+
+  // Draw Bump Ripple if invalid placement attempted
+  if (state.bumpFeedback) {
+    state.bumpFeedback.alpha -= dt * 2.2;
+    if (state.bumpFeedback.alpha <= 0) {
+      state.bumpFeedback = null;
+    } else {
+      const pos = gridToScreen(state.bumpFeedback.gx, state.bumpFeedback.gy);
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(pos.x, pos.y, state.boardMetrics.unit * 0.48, 0, Math.PI * 2);
+      ctx.strokeStyle = `rgba(217, 78, 65, ${state.bumpFeedback.alpha})`;
+      ctx.lineWidth = 4;
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  drawTutorialPointer();
+}
+
+// ============================================================================
+// 7. UNIFIED POINTER (MOUSE + TOUCH) INTERACTION HANDLERS
+// ============================================================================
+function placeGearOnPeg(peg, size, trayId) {
+  if (!canPlaceGearAt(peg.gx, peg.gy, size, trayId)) {
+    sound.playBump();
+    state.bumpFeedback = { gx: peg.gx, gy: peg.gy, alpha: 1.0 };
+    setBanner('error', 'Too Tight', 'That gear overlaps a neighbor or post—try a smaller gear or another peg.');
+    return false;
+  }
+
+  state.placedGears = state.placedGears.filter((g) => !(g.gx === peg.gx && g.gy === peg.gy));
+  state.placedGears.push({
+    gx: peg.gx,
+    gy: peg.gy,
+    size,
+    trayId
+  });
+
+  const item = state.trayItems.find((t) => t.id === trayId);
+  if (item) item.used = true;
+
+  const nextUnused = state.trayItems.find((t) => !t.used);
+  state.selectedTrayId = nextUnused ? nextUnused.id : null;
+  state.hintActive = false;
+
+  if (state.levelIdx === 0 && state.tutorialStep === 1) {
+    state.tutorialStep = 2;
+    updateTutorialUI();
+    resizeCanvas();
+  }
+
+  sound.playClack(1.05);
+  renderTray();
+  const lvl = currentLevel();
+  setBanner('info', `Level ${lvl.id}: ${lvl.title}`, lvl.prompt);
+  return true;
+}
+
+function removePlacedGear(placed) {
+  state.placedGears = state.placedGears.filter((g) => g !== placed);
+  const item = state.trayItems.find((t) => t.id === placed.trayId);
+  if (item) {
+    item.used = false;
+    state.selectedTrayId = item.id;
+  }
+  sound.playClack(0.82);
+  renderTray();
+}
+
+canvas.addEventListener('pointerdown', (e) => {
+  e.preventDefault();
+  sound.init();
+  if (state.isRunning) stopSimulation();
+
+  const rect = canvas.getBoundingClientRect();
+  const sx = e.clientX - rect.left;
+  const sy = e.clientY - rect.top;
+
+  for (const pg of state.placedGears) {
+    const pos = gridToScreen(pg.gx, pg.gy);
+    const r = GEAR_SPECS[pg.size].rFactor * state.boardMetrics.unit + 10;
+    if (Math.hypot(sx - pos.x, sy - pos.y) <= r) {
+      sound.playClack(0.95);
+      state.drag = {
+        trayId: pg.trayId,
+        size: pg.size,
+        x: sx,
+        y: sy,
+        originPeg: { gx: pg.gx, gy: pg.gy },
+        moved: false
+      };
+      return;
+    }
+  }
+
+  const peg = screenToNearestPeg(sx, sy);
+  if (peg && state.selectedTrayId) {
+    const item = state.trayItems.find((t) => t.id === state.selectedTrayId && !t.used);
+    if (item) {
+      placeGearOnPeg(peg, item.size, item.id);
+    }
+  }
+});
+
+window.addEventListener('pointermove', (e) => {
+  if (!state.drag) return;
+  const rect = canvas.getBoundingClientRect();
+  const sx = e.clientX - rect.left;
+  const sy = e.clientY - rect.top;
+  state.drag.x = sx;
+  state.drag.y = sy;
+  state.drag.moved = true;
+
+  const peg = screenToNearestPeg(sx, sy);
+  if (peg) {
+    state.hoverPeg = {
+      gx: peg.gx,
+      gy: peg.gy,
+      valid: canPlaceGearAt(peg.gx, peg.gy, state.drag.size, state.drag.trayId)
+    };
+  } else {
+    state.hoverPeg = null;
+  }
+});
+
+window.addEventListener('pointerup', (e) => {
+  if (!state.drag) return;
+  const drag = state.drag;
+  const peg = state.hoverPeg;
+  state.drag = null;
+  state.hoverPeg = null;
+
+  if (drag.originPeg && !drag.moved) {
+    const pg = state.placedGears.find((g) => g.trayId === drag.trayId);
+    if (pg) removePlacedGear(pg);
+    return;
+  }
+
+  if (peg) {
+    const existingOnPeg = state.placedGears.find((g) => g.gx === peg.gx && g.gy === peg.gy && g.trayId !== drag.trayId);
+    if (existingOnPeg) {
+      removePlacedGear(existingOnPeg);
+    }
+    const ok = placeGearOnPeg(peg, drag.size, drag.trayId);
+    if (!ok && drag.originPeg) {
+      // Snap back to original peg if invalid drop
+    }
+  } else if (drag.originPeg) {
+    const pg = state.placedGears.find((g) => g.trayId === drag.trayId);
+    if (pg) removePlacedGear(pg);
+  }
+});
+
+// ============================================================================
+// 8. BUTTON CONTROLS & ANIMATION LOOP START
+// ============================================================================
+btnTest.addEventListener('click', toggleSimulation);
+
+btnLevelDrawer.addEventListener('click', (e) => {
+  e.stopPropagation();
+  sound.playClack(1.1);
+  levelPopoverEl.classList.toggle('hidden');
+});
+
+btnPrevLevel.addEventListener('click', () => {
+  if (state.levelIdx > 0) {
+    sound.playClack(1.0);
+    levelPopoverEl.classList.add('hidden');
+    loadLevel(state.levelIdx - 1);
+  }
+});
+
+btnNextLevelNav.addEventListener('click', () => {
+  if (state.levelIdx < LEVELS.length - 1) {
+    sound.playClack(1.15);
+    levelPopoverEl.classList.add('hidden');
+    loadLevel(state.levelIdx + 1);
+  }
+});
+
+window.addEventListener('pointerdown', (e) => {
+  if (!levelPopoverEl.classList.contains('hidden') && !levelPopoverEl.contains(e.target) && !btnLevelDrawer.contains(e.target)) {
+    levelPopoverEl.classList.add('hidden');
+  }
+});
+
+document.getElementById('btn-tutorial').addEventListener('click', () => {
+  sound.playClack(1.15);
+  state.tutorialStep = 1;
+  if (state.levelIdx !== 0) {
+    loadLevel(0);
+  } else {
+    updateTutorialUI();
+    renderTray();
+    resizeCanvas();
+  }
+});
+
+document.getElementById('btn-tutorial-skip').addEventListener('click', () => {
+  sound.playClack(0.95);
+  state.tutorialStep = 0;
+  state.tutorialSeen = true;
+  updateTutorialUI();
+  renderTray();
+  resizeCanvas();
+});
+
+document.getElementById('btn-reset').addEventListener('click', () => {
+  sound.playClack(0.85);
+  loadLevel(state.levelIdx);
+});
+
+document.getElementById('btn-hint').addEventListener('click', () => {
+  sound.playClack(1.2);
+  if (state.isRunning) stopSimulation();
+  state.hintActive = true;
+  const lvl = currentLevel();
+  if (lvl.hint) {
+    const spec = GEAR_SPECS[lvl.hint.size];
+    setBanner('info', 'Workshop Hint', `Try placing a ${spec.label} gear on the glowing peg.`);
+  }
+});
+
+document.getElementById('btn-sound').addEventListener('click', () => {
+  sound.enabled = !sound.enabled;
+  document.getElementById('sound-icon').textContent = sound.enabled ? '🔊' : '🔇';
+  document.getElementById('sound-label').textContent = sound.enabled ? 'Sound' : 'Muted';
+  if (sound.enabled) sound.playClack(1.1);
+});
+
+document.getElementById('btn-replay-level').addEventListener('click', () => {
+  sound.playClack(0.95);
+  loadLevel(state.levelIdx);
+});
+
+document.getElementById('btn-next-level').addEventListener('click', () => {
+  sound.playClack(1.2);
+  const nextIdx = state.levelIdx < LEVELS.length - 1 ? state.levelIdx + 1 : 0;
+  loadLevel(nextIdx);
+});
+
+window.addEventListener('resize', resizeCanvas);
+
+window.onload = function () {
+  loadLevel(0);
+  let lastTime = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.05, (now - lastTime) / 1000);
+    lastTime = now;
+    updateAndRender(dt);
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+};
+</script>
+</body>
+</html>
